@@ -1,0 +1,8 @@
+# robots.txt for https://storyworks.agency
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /client
+Disallow: /api/
+
+Sitemap: https://storyworks.agency/sitemap.xml

@@ -1,0 +1,298 @@
+{% extends "admin/base.html" %}
+{% block title %}Inquiries & Leads{% endblock %}
+{% block page_title %}Client Inquiries & Leads{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('admin.export_inquiries_csv') }}" class="btn btn-secondary btn-sm">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+  Export CSV
+</a>
+{% endblock %}
+{% block content %}
+<!-- ── Search & Date Range Filter Bar (Below Title, Above Status Pills) ── -->
+<div style="margin-bottom: 20px;">
+  <form method="GET" action="{{ url_for('admin.inquiries') }}" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 14px 20px;">
+    <input type="hidden" name="status" value="{{ current_status }}" />
+    <!-- Search Input -->
+    <div style="position: relative; flex: 1; min-width: 260px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-dim);"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" name="search" placeholder="Search leads by name, email, company, services…" value="{{ search_query }}" style="width: 100%; height: 40px; padding-left: 40px; padding-right: 14px; border-radius: var(--radius-md); background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); font-size: 13px;" />
+    </div>
+    <!-- Date Range: From & To Calendar Pickers -->
+    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">From</span>
+        <input type="date" name="date_from" value="{{ date_from }}" style="height: 40px; padding: 6px 12px; font-size: 13px; border-radius: var(--radius-md); background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); color-scheme: dark;" />
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">To</span>
+        <input type="date" name="date_to" value="{{ date_to }}" style="height: 40px; padding: 6px 12px; font-size: 13px; border-radius: var(--radius-md); background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); color-scheme: dark;" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm" style="height: 40px; padding: 0 18px; display: inline-flex; align-items: center; gap: 6px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Filter
+      </button>
+      {% if search_query or date_from or date_to %}
+      <a href="{{ url_for('admin.inquiries', status=current_status) }}" class="btn btn-secondary btn-sm" style="height: 40px; display: inline-flex; align-items: center; gap: 4px;" title="Reset filters">
+        &times; Reset
+      </a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+<!-- ── Status Filter Pills (Below Search & Dates, Above Table) ── -->
+<div class="filter-bar" style="margin-bottom: 20px;">
+  <div class="filter-pills" style="display: flex; flex-wrap: wrap; gap: 8px;">
+    <a href="{{ url_for('admin.inquiries', status='all', search=search_query, date_from=date_from, date_to=date_to) }}" class="filter-pill {% if current_status == 'all' %}active{% endif %}">
+      All ({{ stats.total }})
+    </a>
+    <a href="{{ url_for('admin.inquiries', status='new', search=search_query, date_from=date_from, date_to=date_to) }}" class="filter-pill {% if current_status == 'new' %}active{% endif %}">
+      New ({{ stats.new }})
+    </a>
+    <a href="{{ url_for('admin.inquiries', status='contacted', search=search_query, date_from=date_from, date_to=date_to) }}" class="filter-pill {% if current_status == 'contacted' %}active{% endif %}">
+      Contacted ({{ stats.contacted }})
+    </a>
+    <a href="{{ url_for('admin.inquiries', status='in_progress', search=search_query, date_from=date_from, date_to=date_to) }}" class="filter-pill {% if current_status == 'in_progress' %}active{% endif %}">
+      In Progress ({{ stats.in_progress }})
+    </a>
+    <a href="{{ url_for('admin.inquiries', status='closed', search=search_query, date_from=date_from, date_to=date_to) }}" class="filter-pill {% if current_status == 'closed' %}active{% endif %}">
+      Closed ({{ stats.closed }})
+    </a>
+    <a href="{{ url_for('admin.inquiries', status='not_interested', search=search_query, date_from=date_from, date_to=date_to) }}" class="filter-pill {% if current_status == 'not_interested' %}active{% endif %}">
+      Not Interested ({{ stats.not_interested }})
+    </a>
+  </div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Contact Name</th>
+          <th>Email & Phone</th>
+          <th>Company / Brand</th>
+          <th>Budget</th>
+          <th>Services</th>
+          <th>Date</th>
+          <th>Status</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if inquiries %}
+          {% for item in inquiries %}
+            <tr>
+              <td style="color: var(--text-dim); font-size: 12px;">#{{ item.id }}</td>
+              <td>
+                <div style="font-weight: 600;">{{ item.first_name }} {{ item.last_name or '' }}</div>
+                {% if item.client_username or item.user_id %}
+                  <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 10px; padding: 2px 7px; border-radius: 12px; background: rgba(200, 117, 58, 0.16); color: var(--primary); font-weight: 600; text-transform: uppercase; margin-top: 3px;">
+                    <i class="fas fa-user-check"></i> @{{ item.client_username or 'Client' }}
+                  </span>
+                {% endif %}
+              </td>
+              <td>
+                <div><a href="mailto:{{ item.email }}" style="color: var(--primary);">{{ item.email }}</a></div>
+                {% if item.phone %}
+                <div style="font-size: 12px; color: var(--text-muted);"><a href="tel:{{ item.phone }}">{{ item.phone }}</a></div>
+                {% endif %}
+              </td>
+              <td>{{ item.company or '—' }}</td>
+              <td>
+                <div style="font-weight: 600; color: #34d399; font-size: 13px;">{{ item.budget or '—' }}</div>
+                {% if item.timeline %}
+                  <div style="margin-top: 3px;">
+                    <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; padding: 2px 6px; border-radius: 10px; background: rgba(200, 117, 58, 0.12); color: var(--primary); border: 1px solid rgba(200, 117, 58, 0.25); white-space: nowrap;">
+                      <i class="far fa-hourglass"></i> {{ item.timeline }}
+                    </span>
+                  </div>
+                {% endif %}
+              </td>
+              <td>
+                <div style="max-width: 160px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  {{ item.services or '—' }}
+                </div>
+              </td>
+              <td style="font-size: 12px; white-space: nowrap;">
+                <div style="font-weight: 600; color: var(--text-main);">{{ item.created_at | format_date }}</div>
+                <div style="font-size: 11px; color: var(--text-dim); margin-top: 2px;">
+                  <i class="far fa-clock"></i> {{ item.created_at | format_time }}
+                </div>
+              </td>
+              <td>
+                <form method="POST" action="{{ url_for('admin.update_inquiry_status', inquiry_id=item.id) }}" style="margin: 0;">
+                  <select name="status" class="form-select" style="padding: 4px 8px; font-size: 12px; width: auto;" onchange="this.form.submit()">
+                    <option value="new" {% if item.status == 'new' %}selected{% endif %}>New</option>
+                    <option value="contacted" {% if item.status == 'contacted' %}selected{% endif %}>Contacted</option>
+                    <option value="in_progress" {% if item.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                    <option value="closed" {% if item.status == 'closed' %}selected{% endif %}>Closed</option>
+                    <option value="not_interested" {% if item.status == 'not_interested' %}selected{% endif %}>Not Interested</option>
+                  </select>
+                </form>
+              </td>
+              <td style="text-align: right; white-space: nowrap;">
+                <button type="button" class="btn btn-secondary btn-sm" data-inquiry="{{ item | tojson | forceescape }}" onclick="viewInquiry(JSON.parse(this.dataset.inquiry))">
+                  View Details
+                </button>
+                <form method="POST" action="{{ url_for('admin.delete_inquiry', inquiry_id=item.id) }}" style="display: inline;" onsubmit="return confirm('Permanently delete this inquiry?');">
+                  <button type="submit" class="btn btn-danger btn-sm" title="Delete">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 48px;">
+              No inquiries found for the selected filter.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<!-- ── Inquiry Details Modal ── -->
+<div class="modal-overlay" id="inquiryModal">
+  <div class="modal-box" style="max-width: 680px;">
+    <div class="modal-header">
+      <div class="modal-title">Inquiry Details & Timeline</div>
+      <button class="modal-close" onclick="closeAllModals()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <!-- ── Milestone Stepper Track ── -->
+      <div style="background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px; margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <span style="font-size: 11.5px; font-weight: 700; color: var(--text-main); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
+            <i class="fas fa-route" style="color: var(--primary);"></i> Inquiry Execution Timeline
+          </span>
+          <span id="modalInquiryTimeline" style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 8px; border-radius: 12px; background: rgba(200, 117, 58, 0.15); color: var(--primary); font-weight: 600;">
+            <i class="far fa-hourglass"></i> Target: 1 – 2 Months
+          </span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center; position: relative;">
+          <div id="adminStep1">
+            <div class="admin-node-icon" style="width: 32px; height: 32px; margin: 0 auto 6px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; background: #10b981; color: #fff;">
+              <i class="fas fa-check"></i>
+            </div>
+            <div style="font-size: 11px; font-weight: 700; color: var(--text-main);">1. Brief Logged</div>
+            <div id="adminStep1Time" style="font-size: 10px; color: var(--text-dim); margin-top: 1px;">Received</div>
+          </div>
+          <div id="adminStep2">
+            <div class="admin-node-icon" style="width: 32px; height: 32px; margin: 0 auto 6px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; background: var(--bg-card); border: 2px solid var(--border-color); color: var(--text-dim);">
+              <i class="fas fa-compass"></i>
+            </div>
+            <div style="font-size: 11px; font-weight: 700; color: var(--text-muted);">2. Review</div>
+            <div id="adminStep2Status" style="font-size: 10px; color: var(--text-dim); margin-top: 1px;">Contacting</div>
+          </div>
+          <div id="adminStep3">
+            <div class="admin-node-icon" style="width: 32px; height: 32px; margin: 0 auto 6px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; background: var(--bg-card); border: 2px solid var(--border-color); color: var(--text-dim);">
+              <i class="fas fa-bolt"></i>
+            </div>
+            <div style="font-size: 11px; font-weight: 700; color: var(--text-muted);">3. In Flight</div>
+            <div id="adminStep3Status" style="font-size: 10px; color: var(--text-dim); margin-top: 1px;">Production</div>
+          </div>
+          <div id="adminStep4">
+            <div class="admin-node-icon" style="width: 32px; height: 32px; margin: 0 auto 6px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; background: var(--bg-card); border: 2px solid var(--border-color); color: var(--text-dim);">
+              <i class="fas fa-flag-checkered"></i>
+            </div>
+            <div style="font-size: 11px; font-weight: 700; color: var(--text-muted);">4. Handover</div>
+            <div id="adminStep4Status" style="font-size: 10px; color: var(--text-dim); margin-top: 1px;">Delivery</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Exact Timestamps & Turnaround Grid ── -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px;">
+        <div style="background: var(--bg-input); padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+          <label class="form-label" style="margin-bottom: 2px; font-size: 10.5px; text-transform: uppercase;">Exact Submitted Date & Time</label>
+          <div id="modalInquiryDate" style="font-weight: 600; font-size: 13px; color: var(--text-main);"></div>
+        </div>
+        <div style="background: var(--bg-input); padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+          <label class="form-label" style="margin-bottom: 2px; font-size: 10.5px; text-transform: uppercase;">Last Status Update</label>
+          <div id="modalInquiryUpdated" style="font-weight: 600; font-size: 13px; color: var(--primary);"></div>
+        </div>
+        <div style="background: var(--bg-input); padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+          <label class="form-label" style="margin-bottom: 2px; font-size: 10.5px; text-transform: uppercase;">Target Turnaround</label>
+          <div id="modalInquiryTimelineVal" style="font-weight: 600; font-size: 13px; color: #c084fc;"></div>
+        </div>
+        <div style="background: var(--bg-input); padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+          <label class="form-label" style="margin-bottom: 2px; font-size: 10.5px; text-transform: uppercase;">Approximate Budget</label>
+          <div id="modalInquiryBudget" style="color: #34d399; font-weight: 700; font-size: 13px;"></div>
+        </div>
+      </div>
+
+      <!-- ── Client Account Timeline Box (Visible for Registered Clients) ── -->
+      <div id="modalInquiryClientWrap" style="display: none; background: rgba(200, 117, 58, 0.08); border: 1px solid rgba(200, 117, 58, 0.3); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <span style="font-size: 11.5px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
+            <i class="fas fa-user-shield"></i> Registered Client Account Details
+          </span>
+          <span id="modalInquiryClientUsername" style="font-size: 12px; font-weight: 700; color: var(--text-main);"></span>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12px;">
+          <div>
+            <span style="color: var(--text-dim); display: block;">Account Registered Exact:</span>
+            <strong id="modalInquiryClientCreated" style="color: var(--text-main);"></strong>
+          </div>
+          <div>
+            <span style="color: var(--text-dim); display: block;">Last Active Session Exact:</span>
+            <strong id="modalInquiryClientLastLogin" style="color: #34d399;"></strong>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+        <div>
+          <label class="form-label">Client Name</label>
+          <div id="modalInquiryName" style="font-weight: 600; font-size: 15px;"></div>
+        </div>
+        <div>
+          <label class="form-label">Company / Brand</label>
+          <div id="modalInquiryCompany" style="font-weight: 500;"></div>
+        </div>
+        <div>
+          <label class="form-label">Email</label>
+          <div><a id="modalInquiryEmail" href="#" style="color: var(--primary);"></a></div>
+        </div>
+        <div>
+          <label class="form-label">Phone</label>
+          <div><a id="modalInquiryPhone" href="#" style="color: var(--text-main);"></a></div>
+        </div>
+      </div>
+      <div style="margin-bottom: 20px;">
+        <label class="form-label">Selected Services</label>
+        <div id="modalInquiryServices" style="padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 13px;"></div>
+      </div>
+      <div style="margin-bottom: 24px;">
+        <label class="form-label">Project Message</label>
+        <div id="modalInquiryMessage" style="padding: 14px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 14px; line-height: 1.6; white-space: pre-wrap;"></div>
+      </div>
+      <!-- Update Status -->
+      <form id="modalStatusForm" method="POST" style="margin-bottom: 20px;">
+        <label class="form-label">Update Status</label>
+        <div style="display: flex; gap: 10px;">
+          <select name="status" class="form-select" style="max-width: 200px;">
+            <option value="new">New</option>
+            <option value="contacted">Contacted</option>
+            <option value="in_progress">In Progress</option>
+            <option value="closed">Closed</option>
+            <option value="not_interested">Not Interested</option>
+          </select>
+          <button type="submit" class="btn btn-primary btn-sm">Update Status</button>
+        </div>
+      </form>
+      <!-- Internal Notes -->
+      <form id="modalNotesForm" method="POST">
+        <label class="form-label">Internal Studio Notes</label>
+        <textarea name="notes" class="form-textarea" placeholder="Add follow-up notes, call logs, next steps…"></textarea>
+        <button type="submit" class="btn btn-secondary btn-sm" style="margin-top: 10px;">Save Notes</button>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeAllModals()">Close</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

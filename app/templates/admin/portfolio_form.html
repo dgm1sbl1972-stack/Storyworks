@@ -1,0 +1,171 @@
+{% extends "admin/base.html" %}
+{% block title %}{% if item %}Edit Project: {{ item.title }}{% else %}New Portfolio Project{% endif %}{% endblock %}
+{% block page_title %}{% if item %}Edit Portfolio Project{% else %}Add Portfolio Project{% endif %}{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('admin.portfolio') }}" class="btn btn-secondary btn-sm">&larr; Back to Portfolio</a>
+{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 900px;">
+  <div class="card-body">
+    <form method="POST" enctype="multipart/form-data">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="title">Project Title *</label>
+          <input type="text" id="title" name="title" class="form-control" value="{{ item.title if item else '' }}" placeholder="e.g. Shaanvi Heritage" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="client">Client Name</label>
+          <input type="text" id="client" name="client" class="form-control" value="{{ item.client if item else '' }}" placeholder="e.g. Shaanvi Foods" />
+        </div>
+      </div>
+      {% if item %}
+      <div class="form-group">
+        <label class="form-label" for="slug">URL Slug</label>
+        <input type="text" id="slug" name="slug" class="form-control" value="{{ item.slug }}" placeholder="project-url-slug" />
+      </div>
+      {% endif %}
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="category">Category</label>
+          <input type="text" id="category" name="category" class="form-control" value="{{ item.category if item else 'Branding & Packaging' }}" placeholder="e.g. Branding, Photography, UI/UX" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="badge">Card Badge Label</label>
+          <input type="text" id="badge" name="badge" class="form-control" value="{{ item.badge if item else '' }}" placeholder="e.g. Shaanvi" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="year">Project Year</label>
+          <input type="text" id="year" name="year" class="form-control" value="{{ item.year if item else '2026' }}" />
+        </div>
+      </div>
+      <!-- ═══════════════════════════════════════════════════════════ -->
+      <!-- PORTFOLIO MEDIA SHOWCASE (HERO BANNER, THUMBNAIL, APPROACH PHOTO, MIDDLE BANNER) -->
+      <!-- ═══════════════════════════════════════════════════════════ -->
+      <div style="background: rgba(200, 117, 58, 0.04); border: 1px solid rgba(200, 117, 58, 0.3); border-radius: 8px; padding: 22px; margin-bottom: 24px;">
+        <div style="font-size: 15px; font-weight: 600; color: #c8753a; margin-bottom: 18px; display: flex; align-items: center; gap: 8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          Case Study Images & Banners
+        </div>
+
+        <!-- 1. Hero Banner Photo -->
+        <div class="form-group" style="padding-bottom: 16px; border-bottom: 1px solid var(--border-color);">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+            <label class="form-label" style="margin-bottom: 0; font-weight: 600; font-size: 13px;">1. Hero Banner Photo</label>
+            <span style="font-size: 11px; color: var(--text-dim);">Top full-width case study hero header</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div>
+              <label style="font-size: 11px; color: var(--text-dim); display: block; margin-bottom: 4px;">Upload Hero Banner</label>
+              <input type="file" name="banner_file" class="form-control" accept="image/*" onchange="previewImage(this, 'portHeroBannerPreview')" />
+            </div>
+            <div>
+              <label style="font-size: 11px; color: var(--text-dim); display: block; margin-bottom: 4px;">Or Hero Banner Path / URL</label>
+              <input type="text" name="banner_image" class="form-control" value="{{ item.banner_image if item and item.banner_image else '' }}" placeholder="assets/portfolio_page/... or /uploads/..." />
+            </div>
+          </div>
+          {% set hero_src = item.banner_image if item and item.banner_image else '' %}
+          <img id="portHeroBannerPreview" class="img-preview" {% if not hero_src %}hidden{% endif %} src="{{ (hero_src if (hero_src.startswith('/') or hero_src.startswith('http')) else ('/' ~ hero_src)) if hero_src else '' }}" style="margin-top: 12px; max-height: 160px; width: 100%; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-color);" />
+        </div>
+
+        <!-- 2. Cover / Thumbnail Photo -->
+        <div class="form-group" style="padding: 16px 0; border-bottom: 1px solid var(--border-color);">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+            <label class="form-label" style="margin-bottom: 0; font-weight: 600; font-size: 13px;">2. Cover or Thumbnail Photo</label>
+            <span style="font-size: 11px; color: var(--text-dim);">Displayed on Portfolio Grid & Homepage cards</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div>
+              <label style="font-size: 11px; color: var(--text-dim); display: block; margin-bottom: 4px;">Upload Thumbnail File</label>
+              <input type="file" name="thumbnail_file" class="form-control" accept="image/*" onchange="previewImage(this, 'portCoverThumbPreview')" />
+            </div>
+            <div>
+              <label style="font-size: 11px; color: var(--text-dim); display: block; margin-bottom: 4px;">Or Thumbnail Path / URL</label>
+              <input type="text" name="thumbnail_image" class="form-control" value="{{ item.thumbnail_image if item and item.thumbnail_image else (item.cover_image if item else '') }}" placeholder="assets/images/portfolio/hp/4.jpg or /uploads/..." />
+            </div>
+          </div>
+          {% set thumb_src = (item.thumbnail_image or item.cover_image) if item else '' %}
+          <img id="portCoverThumbPreview" class="img-preview" {% if not thumb_src %}hidden{% endif %} src="{{ (thumb_src if (thumb_src.startswith('/') or thumb_src.startswith('http')) else ('/' ~ thumb_src)) if thumb_src else '' }}" style="margin-top: 12px; max-height: 140px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border-color);" />
+        </div>
+
+        <!-- 3. Approach Photo & Strategy -->
+        <div class="form-group" style="padding: 16px 0; border-bottom: 1px solid var(--border-color);">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+            <label class="form-label" style="margin-bottom: 0; font-weight: 600; font-size: 13px;">3. Approach Photo & Creative Strategy</label>
+            <span style="font-size: 11px; color: var(--text-dim);">Showcase image displayed in the Approach section</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 12px;">
+            <div>
+              <label style="font-size: 11px; color: var(--text-dim); display: block; margin-bottom: 4px;">Upload Approach Photo</label>
+              <input type="file" name="approach_file" class="form-control" accept="image/*" onchange="previewImage(this, 'portApproachPhotoPreview')" />
+            </div>
+            <div>
+              <label style="font-size: 11px; color: var(--text-dim); display: block; margin-bottom: 4px;">Or Approach Photo Path / URL</label>
+              <input type="text" name="approach_image" class="form-control" value="{{ item.approach_image if item and item.approach_image else '' }}" placeholder="assets/portfolio_page/... or /uploads/..." />
+            </div>
+          </div>
+          {% set app_src = item.approach_image if item and item.approach_image else '' %}
+          <img id="portApproachPhotoPreview" class="img-preview" {% if not app_src %}hidden{% endif %} src="{{ (app_src if (app_src.startswith('/') or app_src.startswith('http')) else ('/' ~ app_src)) if app_src else '' }}" style="margin-top: 8px; margin-bottom: 12px; max-height: 150px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border-color);" />
+          
+          <label style="font-size: 11px; color: var(--text-dim); display: block; margin-bottom: 4px;">Project Approach Narrative Text</label>
+          <textarea id="approach" name="approach" class="form-textarea" style="min-height: 95px;" placeholder="Describe the creative direction, strategy, and execution methodology…">{{ item.approach if item and item.approach else '' }}</textarea>
+        </div>
+
+        <!-- 4. Middle Banner Photo -->
+        <div class="form-group" style="padding-top: 16px; margin-bottom: 0;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+            <label class="form-label" style="margin-bottom: 0; font-weight: 600; font-size: 13px;">4. Middle Banner Photo</label>
+            <span style="font-size: 11px; color: var(--text-dim);">Mid-page full-width showcase visual</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div>
+              <label style="font-size: 11px; color: var(--text-dim); display: block; margin-bottom: 4px;">Upload Middle Banner</label>
+              <input type="file" name="middle_banner_file" class="form-control" accept="image/*" onchange="previewImage(this, 'portMiddleBannerPreview')" />
+            </div>
+            <div>
+              <label style="font-size: 11px; color: var(--text-dim); display: block; margin-bottom: 4px;">Or Middle Banner Path / URL</label>
+              <input type="text" name="middle_banner_image" class="form-control" value="{{ item.middle_banner_image if item and item.middle_banner_image else '' }}" placeholder="assets/portfolio_page/... or /uploads/..." />
+            </div>
+          </div>
+          {% set mid_src = item.middle_banner_image if item and item.middle_banner_image else '' %}
+          <img id="portMiddleBannerPreview" class="img-preview" {% if not mid_src %}hidden{% endif %} src="{{ (mid_src if (mid_src.startswith('/') or mid_src.startswith('http')) else ('/' ~ mid_src)) if mid_src else '' }}" style="margin-top: 12px; max-height: 160px; width: 100%; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-color);" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="quote">Client Quote / Testimonial</label>
+        <textarea id="quote" name="quote" class="form-textarea" style="min-height: 80px;" placeholder="&quot;We finally have a brand voice that feels as premium as our products…&quot;">{{ item.quote if item else '' }}</textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="short_desc">Short Description</label>
+        <textarea id="short_desc" name="short_desc" class="form-textarea" style="min-height: 80px;" placeholder="Brief overview for cards and listings…">{{ item.short_desc if item else '' }}</textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="full_desc">Case Study Details / Full Overview</label>
+        <textarea id="full_desc" name="full_desc" class="form-textarea" style="min-height: 180px; font-family: monospace; font-size: 13px;" placeholder="Detailed breakdown of challenges, solutions, and creative direction…">{{ item.full_desc if item else '' }}</textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="project_url">Live Project URL / Page</label>
+          <input type="text" id="project_url" name="project_url" class="form-control" value="{{ item.project_url if item else '' }}" placeholder="e.g. 1_shaanvi.html or https://..." />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="status">Publication Status</label>
+          <select id="status" name="status" class="form-select">
+            <option value="published" {% if item and item.status == 'published' %}selected{% endif %}>Published</option>
+            <option value="draft" {% if item and item.status == 'draft' %}selected{% endif %}>Draft</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top: 10px;">
+        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+          <input type="checkbox" name="is_featured" value="1" {% if item and item.is_featured %}checked{% endif %} style="width: 18px; height: 18px;" />
+          <span style="font-size: 14px; font-weight: 500;">Feature this project prominently on homepage</span>
+        </label>
+      </div>
+      <div style="display: flex; gap: 12px; margin-top: 24px;">
+        <button type="submit" class="btn btn-primary">Save Project</button>
+        <a href="{{ url_for('admin.portfolio') }}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
